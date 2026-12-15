@@ -693,7 +693,7 @@ paths:
         -
           name: 'filter[employerId]'
           in: query
-          description: 'Filter by the employer ID'
+          description: 'Filter by the employer ID. With filter[isRootRecord]=true, root records are matched on their current employer: the employer of the latest mutation, or of the root record itself when it has no mutations. The returned employerName / employer of a root record is the one at creation time; the current employer is that of the last entry of mutations (requires include=mutations). Without filter[isRootRecord], or with filter[isRootRecord]=false, each row is matched on its own employer.'
           schema:
             type: string
             format: uuid
@@ -8665,6 +8665,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BadRequestResponse'
+        '423':
+          description: 'Locked: the file is being checked for malicious content, or was flagged as malicious'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
         '500':
           description: 'Server Error'
           content:
@@ -15877,7 +15883,7 @@ paths:
         -
           name: include
           in: query
-          description: 'includes given resources in the response, use comma separated values to include multiple resources'
+          description: "includes given resources in the response, use comma separated values to include multiple resources. The 'employer' and 'organizationalUnit' fields are returned through either 'dossier.employment.employmentContracts.organizationalUnit.employer' or 'employment.employmentContracts.organizationalUnit.employer' (use the include without '.employer' to get only the 'organizationalUnit'). The dossier include only returns them when the API client may see the dossier. The employment include also returns them for billable operations without a dossier or with a dossier the API client may not see. When both are included and the dossier is visible, the values are taken from the dossier."
           style: form
           explode: false
           schema:
@@ -16236,7 +16242,8 @@ paths:
              *              contactPersons,
              *              visitorAddress,
              *              postalAddress,
-             *              communications) use comma to separate multiple values
+             *              communications,
+             *              tags) use comma to separate multiple values
           style: form
           explode: false
           schema:
@@ -16451,6 +16458,476 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GetOrganizationalUnitTypeResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '400':
+          description: 'Bad Request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '500':
+          description: 'Server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerErrorResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+  /tag:
+    get:
+      tags:
+        - Tags
+      summary: 'Get a list of tags'
+      operationId: tag-get-v1-ultimate
+      parameters:
+        -
+          name: 'filter[id]'
+          in: query
+          description: 'Filter by the unique identifier of the tag. Only a single identifier is supported.'
+          schema:
+            type: string
+            format: uuid
+          example: e8f92546-5970-43ae-9f44-2fd4687bfd6b
+        -
+          name: 'filter[search]'
+          in: query
+          description: 'Partial, case-insensitive match on the tag name. Terms shorter than 3 characters are ignored, so all tags are returned.'
+          schema:
+            type: string
+          example: testTag
+        -
+          name: 'filter[active]'
+          in: query
+          description: 'Filter by active status: true returns only active tags, false only inactive tags. Without this filter all tags are returned.'
+          schema:
+            type: boolean
+          example: true
+        -
+          name: sort
+          in: query
+          description: "Sorts results ascending by the given option, options prefixed with '-' sort descending"
+          schema:
+            $ref: '#/components/schemas/GetTagSortOptions'
+        -
+          $ref: '#/components/parameters/GetRequestPageNumber'
+        -
+          $ref: '#/components/parameters/GetRequestPageSize'
+        -
+          name: Ocp-Apim-Subscription-Key
+          in: header
+          required: true
+          description: 'Your personal **subscription key**, which can be acquired by subscribing to one of our products and which can be viewed on your profile page.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'A list of tags that match the given filters'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetTagResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '400':
+          description: 'Bad Request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '500':
+          description: 'Server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerErrorResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+  /tag/employer:
+    post:
+      tags:
+        - Tags
+      summary: 'Add a tag to employers'
+      description: 'Adds one tag to up to 1000 employers: send `tagId` and `employerIds` in the body. An employer can have multiple tags but never the same tag twice, so an employer that already has the tag is skipped silently. The whole request is rejected, and nothing is assigned, when the tag does not exist or is inactive, or when an employer does not exist or is not accessible; the wrong identifiers are named in the error.'
+      operationId: tag-employer-post-v1-ultimate
+      requestBody:
+        description: 'The tag and the employers to link'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostTagEmployerRequestBody'
+      responses:
+        '201':
+          description: 'The tag was added to the employers; those that already had it were skipped silently.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostTagEmployerResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '400':
+          description: 'Bad Request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '500':
+          description: 'Server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerErrorResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+      parameters:
+        -
+          name: Ocp-Apim-Subscription-Key
+          in: header
+          required: true
+          description: 'Your personal **subscription key**, which can be acquired by subscribing to one of our products and which can be viewed on your profile page.'
+          schema:
+            type: string
+  '/tag/{tagUuid}/employer':
+    post:
+      tags:
+        - Tags
+      summary: 'Add the tag in the path to employers'
+      description: 'Adds the tag in the path to up to 1000 employers in `employerIds`; a `tagId` in the body is ignored, the tag in the path is used. An employer that already has the tag is skipped silently, so it never gets the same tag twice. The whole request is rejected, and nothing is assigned, when the tag does not exist or is inactive, or when an employer does not exist or is not accessible; the wrong identifiers are named in the error.'
+      operationId: tag-id-employer-post-v1-ultimate
+      parameters:
+        -
+          name: tagUuid
+          in: path
+          description: 'Unique identifier of the tag to add.'
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          name: Ocp-Apim-Subscription-Key
+          in: header
+          required: true
+          description: 'Your personal **subscription key**, which can be acquired by subscribing to one of our products and which can be viewed on your profile page.'
+          schema:
+            type: string
+      requestBody:
+        description: 'The employers to link; the tag is in the path, so `tagId` is not needed'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostTagEmployerRequestBody'
+      responses:
+        '201':
+          description: 'The tag was added to the employers; those that already had it were skipped silently.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostTagEmployerResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '400':
+          description: 'Bad Request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '500':
+          description: 'Server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerErrorResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+  /tag/organizational-unit:
+    post:
+      tags:
+        - Tags
+      summary: 'Add a tag to organizational units'
+      description: 'Adds one tag to up to 1000 organizational units: send `tagId` and `organizationalUnitIds` in the body. An organizational unit can have multiple tags but never the same tag twice, so one that already has the tag is skipped silently. The whole request is rejected, and nothing is assigned, when the tag does not exist or is inactive, or when an organizational unit does not exist or is not accessible; the wrong identifiers are named in the error.'
+      operationId: tag-organizational-unit-post-v1-ultimate
+      requestBody:
+        description: 'The tag and the organizational units to link'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostTagOrganizationalUnitRequestBody'
+      responses:
+        '201':
+          description: 'The tag was added to the organizational units; those that already had it were skipped silently.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostTagOrganizationalUnitResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '400':
+          description: 'Bad Request'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadRequestResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+        '500':
+          description: 'Server error'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerErrorResponse'
+          headers:
+            Deprecated:
+              description: 'This endpoint has been deprecated at the given timestamp.'
+              required: false
+              schema:
+                type: string
+                example: '@1758557834'
+                pattern: '^\@[0-9]{10}$'
+            Sunset:
+              description: 'This endpoint will be removed at the given date/time.'
+              required: false
+              schema:
+                type: string
+                example: 'Wed, 31 Dec 2025 23:00:00 UTC'
+                pattern: '^(Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s[0-9]{2}\s(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s[0-9]{4}\s[0-9]{2}:[0-9]{2}:[0-9]{2}\sUTC$'
+      parameters:
+        -
+          name: Ocp-Apim-Subscription-Key
+          in: header
+          required: true
+          description: 'Your personal **subscription key**, which can be acquired by subscribing to one of our products and which can be viewed on your profile page.'
+          schema:
+            type: string
+  '/tag/{tagUuid}/organizational-unit':
+    post:
+      tags:
+        - Tags
+      summary: 'Add the tag in the path to organizational units'
+      description: 'Adds the tag in the path to up to 1000 organizational units in `organizationalUnitIds`; a `tagId` in the body is ignored, the tag in the path is used. An organizational unit that already has the tag is skipped silently, so it never gets the same tag twice. The whole request is rejected, and nothing is assigned, when the tag does not exist or is inactive, or when an organizational unit does not exist or is not accessible; the wrong identifiers are named in the error.'
+      operationId: tag-id-organizational-unit-post-v1-ultimate
+      parameters:
+        -
+          name: tagUuid
+          in: path
+          description: 'Unique identifier of the tag to add.'
+          required: true
+          schema:
+            type: string
+            format: uuid
+        -
+          name: Ocp-Apim-Subscription-Key
+          in: header
+          required: true
+          description: 'Your personal **subscription key**, which can be acquired by subscribing to one of our products and which can be viewed on your profile page.'
+          schema:
+            type: string
+      requestBody:
+        description: 'The organizational units to link; the tag is in the path, so `tagId` is not needed'
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostTagOrganizationalUnitRequestBody'
+      responses:
+        '201':
+          description: 'The tag was added to the organizational units; those that already had it were skipped silently.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostTagOrganizationalUnitResponse'
           headers:
             Deprecated:
               description: 'This endpoint has been deprecated at the given timestamp.'
@@ -19150,7 +19627,7 @@ components:
           description: 'The minutes delta for this availability record'
           type: integer
         employerName:
-          description: 'The name of the employer'
+          description: 'The name of the employer at the time the record was created. Employer changes are recorded as mutations: the current employer is that of the last entry of mutations (requires include=mutations).'
           type: string
         organizationalUnitName:
           description: 'The name of the organizational unit'
@@ -19202,7 +19679,7 @@ components:
         parentAvailability:
           $ref: '#/components/schemas/ParentBillableAvailabilityResource'
         mutations:
-          description: 'The mutations of this availability record'
+          description: 'The mutations of this availability record, oldest first. Only present with include=mutations.'
           type: array
           items:
             $ref: '#/components/schemas/BillableAvailabilityMutationResource'
@@ -21479,8 +21956,12 @@ components:
           description: 'Whether the document is for both parties'
           type: boolean
           example: true
+        isConcept:
+          description: 'Whether the document is a concept. Can only be changed by the user who created the document'
+          type: boolean
+          example: false
         inReview:
-          description: 'Whether the document is in review'
+          description: 'Whether the document is in review. Only a concept document can be in review: true is rejected when the document is or becomes final'
           type: boolean
           example: false
         title:
@@ -21568,7 +22049,7 @@ components:
           type: boolean
           example: true
         inReview:
-          description: 'Whether the document is in review'
+          description: 'Whether the document is in review. Documents created through the public API are always final, and only concept documents can be in review, so this must be false or left out'
           type: boolean
           example: false
         title:
@@ -26399,6 +26880,8 @@ components:
         - communications
         - contactPersons.details
         - incomeInsuranceProvider
+        - tags
+        - erd
     PatchEmployerRequestBody:
       description: 'You should only send the fields that need to be updated; any omitted fields will remain unchanged.'
       properties:
@@ -27148,6 +27631,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OwnRiskContract'
+        tags:
+          description: 'The tags assigned to the employer. Only present when requested with include=tags.'
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
         dateCreated:
           description: 'The date and time that the employer was created in our system. Format YYYY-MM-DD HH:MM:SS'
           type: string
@@ -27173,6 +27661,11 @@ components:
           $ref: '#/components/schemas/IncomeInsuranceProvider'
         interactionMethod:
           $ref: '#/components/schemas/InteractionMethodEnumOptions'
+        erd:
+          description: "The ERD periods of the employer. Only present when requested via the 'erd' include."
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployerErdResponseData'
       type: object
     EmployerWithoutRelations:
       properties:
@@ -29131,6 +29624,9 @@ components:
       enum:
         - dossierTask
         - employment.employee
+        - employment.employmentContracts
+        - employment.employmentContracts.organizationalUnit
+        - employment.employmentContracts.organizationalUnit.employer
         - dossier
         - dossier.employment.employee
         - dossier.employment.employmentContracts
@@ -29258,6 +29754,7 @@ components:
         - visitorAddress
         - postalAddress
         - communications
+        - tags
     GetOrganizationalUnitTypeResponse:
       properties:
         data:
@@ -29814,6 +30311,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrganizationalUnitCommunication'
+        tags:
+          description: 'The tags assigned to the organizational unit. Only present when requested with include=tags.'
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
         company:
           oneOf:
             -
@@ -30013,6 +30515,124 @@ components:
         isPrimary:
           description: 'Whether this is a primary RecoveryReason or not.'
           type: boolean
+      type: object
+    GetTagResponse:
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        links:
+          $ref: '#/components/schemas/PaginationLinks'
+        meta:
+          $ref: '#/components/schemas/PaginationMetaInformation'
+      type: object
+    GetTagSortOptions:
+      type: string
+      enum:
+        - name
+        - '-name'
+    PostTagEmployerRequestBody:
+      description: 'The tag and employers to link. The tag is given in the path or as `tagId`; when both are given, the tag in the path is used. The employers are always given as `employerIds`.'
+      properties:
+        tagId:
+          description: 'The identifier of the tag to add to the employers. Required unless the tag is given in the path; when both are given, the tag in the path is used.'
+          type: string
+          format: uuid
+          maxLength: 36
+          minLength: 36
+          example: 9369d575-04bf-41a3-a021-c3f64429dbbc
+        employerIds:
+          description: 'The identifiers of the employers that receive the tag, 1 to 1000. Required. When one employer is wrong the whole request is rejected and the wrong identifiers are named.'
+          type: array
+          items:
+            type: string
+            format: uuid
+            maxLength: 36
+            minLength: 36
+            example: c9ef0d79-7c66-406d-ae4a-a66515992ef7
+          maxItems: 1000
+          minItems: 1
+      type: object
+    PostTagEmployerResponse:
+      allOf:
+        -
+          $ref: '#/components/schemas/PublicApiPostResponseEnvelope'
+        -
+          required:
+            - data
+          properties:
+            data:
+              description: 'The employers that received the tag.'
+              type: array
+              items:
+                allOf:
+                  -
+                    $ref: '#/components/schemas/EmployerWithoutRelations'
+                  -
+                    properties:
+                      tags:
+                        description: 'All tags assigned to the employer after the request.'
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Tag'
+                    type: object
+          type: object
+    PostTagOrganizationalUnitRequestBody:
+      description: 'The tag and organizational units to link. The tag is given in the path or as `tagId`; when both are given, the tag in the path is used. The organizational units are always given as `organizationalUnitIds`.'
+      properties:
+        tagId:
+          description: 'The identifier of the tag to add to the organizational units. Required unless the tag is given in the path; when both are given, the tag in the path is used.'
+          type: string
+          format: uuid
+          maxLength: 36
+          minLength: 36
+          example: 9369d575-04bf-41a3-a021-c3f64429dbbc
+        organizationalUnitIds:
+          description: 'The identifiers of the organizational units that receive the tag, 1 to 1000. Required. When one organizational unit is wrong the whole request is rejected and the wrong identifiers are named.'
+          type: array
+          items:
+            type: string
+            format: uuid
+            maxLength: 36
+            minLength: 36
+            example: 5f0a6a0e-3b8e-4c1e-9d55-1c7f2a3b4c5d
+          maxItems: 1000
+          minItems: 1
+      type: object
+    PostTagOrganizationalUnitResponse:
+      allOf:
+        -
+          $ref: '#/components/schemas/PublicApiPostResponseEnvelope'
+        -
+          required:
+            - data
+          properties:
+            data:
+              description: 'The organizational units that received the tag.'
+              type: array
+              items:
+                $ref: '#/components/schemas/OrganizationalUnit'
+          type: object
+    Tag:
+      properties:
+        id:
+          description: 'The unique identifier of the Tag.'
+          type: string
+          format: uuid
+          maxLength: 36
+          minLength: 36
+          example: 9369d575-04bf-41a3-a021-c3f64429dbbc
+        name:
+          description: 'The name of the Tag.'
+          type: string
+          maxLength: 255
+          minLength: 1
+          example: testTag
+        active:
+          description: 'Whether the Tag is active.'
+          type: boolean
+          example: true
       type: object
     GetTaskResponse:
       properties:
@@ -30941,6 +31561,7 @@ components:
         type:
           $ref: '#/components/schemas/UserTypeEnumOptions'
         authorizations:
+          description: 'List of authorizations for the user. For a single item type per field, use arboAuthorizations or employerAuthorizations.'
           type: array
           items:
             anyOf:
@@ -30949,6 +31570,16 @@ components:
               -
                 $ref: '#/components/schemas/EmployerAuthorizationResource'
           nullable: true
+        arboAuthorizations:
+          description: 'Authorizations of an internal or external user. Empty for other user types.'
+          type: array
+          items:
+            $ref: '#/components/schemas/ArboAuthorizationResource'
+        employerAuthorizations:
+          description: 'Authorizations of an employer user. Empty for other user types.'
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployerAuthorizationResource'
         fullyAuthorized:
           description: 'Indicates if the user has root authorization which supersedes all other authorizations'
           type: boolean
@@ -31039,7 +31670,7 @@ components:
           pattern: '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$'
           example: '2023-10-01 12:00:00'
         authorizations:
-          description: 'List of authorizations for the user'
+          description: 'List of authorizations for the user. For a single item type per field, use arboAuthorizations or employerAuthorizations.'
           type: array
           items:
             anyOf:
@@ -31047,6 +31678,16 @@ components:
                 $ref: '#/components/schemas/ArboAuthorizationResource'
               -
                 $ref: '#/components/schemas/EmployerAuthorizationResource'
+        arboAuthorizations:
+          description: 'Authorizations of an internal or external user. Empty for other user types. Only returned with include=authorizations.'
+          type: array
+          items:
+            $ref: '#/components/schemas/ArboAuthorizationResource'
+        employerAuthorizations:
+          description: 'Authorizations of an employer user. Empty for other user types. Only returned with include=authorizations.'
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployerAuthorizationResource'
       type: object
     UwvMessageTypeEnumOptions:
       type: string
@@ -31096,6 +31737,7 @@ components:
         - doorgeven-wijzigingen-in-uw-gezondheid-wajong
         - aanvragen-ziektewet-beoordeling-tweede-ziektejaar
         - functionele-mogelijkhedenlijst
+        - probleemanalyse-nvab
   parameters:
     GetRequestFilterMigrationKey:
       name: 'filter[migrationKey]'
@@ -31295,6 +31937,9 @@ tags:
   -
     name: 'Organizational Units'
     description: 'Organizational Units'
+  -
+    name: Tags
+    description: Tags
   -
     name: Task
     description: Task

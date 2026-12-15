@@ -3,6 +3,30 @@
 All notable changes to the Public API will be documented in this file.
 The changelog has been tracked since March 15, 2024. Changes prior to this date are based on the git log of the project.
 
+## Release December 2026
+
+### Added
+- `GET` `/tag` endpoint added to list tags, with `filter[id]`, `filter[search]` and `filter[active]`, sortable on `name` (VV-10607)
+- `POST` `/tag/employer` and `/tag/{tagUuid}/employer` endpoints added to add one tag to up to 1000 employers. The request is rejected as a whole when the tag is inactive or an employer is not accessible; employers that already have the tag are skipped (VV-10608)
+- `POST` `/tag/organizational-unit` and `/tag/{tagUuid}/organizational-unit` endpoints added to add one tag to up to 1000 organizational units, with the same rules (VV-11716)
+- `GET` `/employer` and `/organizational-unit` - `tags` include added (VV-10608, VV-11716)
+- `GET` `/employer` - `erd` include added, returning the ERD periods of the employer (VV-10321)
+- `GET` `/billable-operation` - `employment.employmentContracts`, `employment.employmentContracts.organizationalUnit` and `employment.employmentContracts.organizationalUnit.employer` includes added. Unlike the `dossier` includes, they also return the employer for billable operations without a dossier or with a dossier the API client may not see (VV-11534)
+- `/user` endpoints - `arboAuthorizations` and `employerAuthorizations` added next to `authorizations`, each holding a single authorization type (VV-12032)
+- `PATCH` `/dossier/content/document/{uuid}` - `isConcept` property added; it can only be changed by the user who created the document (VV-11308)
+- `GET` `/dossier/content/uwv-document-v1` and `/dossier/content/uwv-document-v2` - `uwvMessage.messageType` can now be `probleemanalyse-nvab` (VV-10960)
+
+### Changed
+- `GET` `/agenda/billable/availabilities` - with `filter[isRootRecord]=true`, `filter[employerId]` now matches root records on their current employer (the employer of the latest mutation) instead of the employer at creation. `employerName` still returns the employer at creation time; the current employer is that of the last entry of `mutations` (VV-10816)
+- `POST`/`PATCH` `/dossier/content/document` - `inReview` set to true is rejected with the new `DOSSIER_DOCUMENT_000012` error when the document is or becomes final. Documents created through `POST` are always final, so `inReview` must be false or left out there (VV-11308)
+- `DELETE` `/employee/{id}` - an employee with linked decisions can no longer be deleted; the request returns the new `EMPLOYEE_00030` error (VV-10728)
+- `GET` `/dossier/content/upload/{uuid}/content` - returns `423 Locked` with `DOSSIER_UPLOAD_000005` while the file is being checked for malicious content, and with `DOSSIER_UPLOAD_000006` when it was flagged as malicious (VV-10522)
+
+### Fixed
+- `PATCH` `/absence-course` - patching an absence course to a full recovery no longer completes the dossier or moves its end date back when a later absence course follows it (VV-10859)
+- Records moved to another dossier by a dossier merge now get a new `dateUpdated`, so `filter[dateUpdatedFrom]` returns them. UWV documents keep their original `dateUpdated` (VV-11984)
+
+
 ## Release November 2026
 
 ### Added
