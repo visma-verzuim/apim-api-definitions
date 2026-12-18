@@ -5,4 +5,4 @@ updates:
     schedule:
       interval: "monthly"
     reviewers:
-      - "visma-verzuim/corp-infra-dependency-updaters"
+      - "bluevi-bv/corp-infra-dependency-updaters"
